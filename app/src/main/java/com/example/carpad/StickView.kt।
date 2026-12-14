@@ -1,0 +1,48 @@
+package com.example.carpad
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.hypot
+import kotlin.math.min
+
+class StickView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
+
+    var onMove: ((Int, Int) -> Unit)? = null
+
+    private var kx = 0f
+    private var ky = 0f
+    private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2A2A33.toInt() }
+    private val knobPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFB0B0C0.toInt() }
+
+    override fun onDraw(c: Canvas) {
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = min(width, height) / 2f
+        c.drawCircle(cx, cy, r, basePaint)
+        c.drawCircle(cx + kx, cy + ky, r * 0.4f, knobPaint)
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        val r = min(width, height) / 2f
+        val maxMove = r * 0.6f
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                var dx = e.x - width / 2f
+                var dy = e.y - height / 2f
+                val d = hypot(dx, dy)
+                if (d > maxMove) { dx = dx / d * maxMove; dy = dy / d * maxMove }
+                kx = dx; ky = dy
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { kx = 0f; ky = 0f }
+        }
+        val x = (128 + kx / maxMove * 127).toInt().coerceIn(0, 255)
+        val y = (128 + ky / maxMove * 127).toInt().coerceIn(0, 255)
+        onMove?.invoke(x, y)
+        invalidate()
+        return true
+    }
+}
